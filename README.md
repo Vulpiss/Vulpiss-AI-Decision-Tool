@@ -63,6 +63,11 @@ Outputs:
 
 ### 🔹 AI Explainability (LLM)
 
+Explanations are generated locally by default, even if `OPENAI_API_KEY` is set.
+Use `python -m app.main --online` or select **Use OpenAI for the explanation**
+in the desktop interface to send the decision inputs to OpenAI. Working
+reports and SQLite history can contain the decision data and should stay local.
+
 Generates:
 
 * summary

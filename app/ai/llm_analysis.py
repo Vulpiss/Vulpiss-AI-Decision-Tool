@@ -3,9 +3,10 @@ from __future__ import annotations
 import json
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
-from openai import OpenAI
+if TYPE_CHECKING:
+    from openai import OpenAI
 
 from app.domain.models import DecisionInput, LLMAnalysisResult, RiskScoreResult
 
@@ -22,7 +23,9 @@ def get_client() -> OpenAI:
     global _client
 
     if _client is None:
-        api_key = os.getenv("OPENAI_API_KEY")
+        from openai import OpenAI
+
+        api_key = os.getenv("OPENAI_API_KEY", "").strip()
         if not api_key:
             raise NotImplementedError("OPENAI_API_KEY is not set.")
         _client = OpenAI(api_key=api_key)
@@ -237,7 +240,12 @@ def run_llm_analysis(
     recommendation: str,
     confidence: int,
     policy_notes: List[str],
+    *,
+    offline: bool = True,
 ) -> LLMAnalysisResult:
+    if offline or not os.getenv("OPENAI_API_KEY", "").strip():
+        return _fallback_analysis(decision, risk, recommendation, confidence, policy_notes)
+
     prompt = build_prompt(
         decision=decision,
         risk=risk,
@@ -277,7 +285,7 @@ def run_llm_analysis(
             )
         except Exception as exc:
             if attempt >= MAX_RETRIES:
-                print(f"[WARN] LLM analysis failed after {attempt} attempts. Using fallback. Error: {exc}")
+                print(f"[WARN] Online explanation failed after {attempt} attempts ({type(exc).__name__}).")
                 return _fallback_analysis(
                     decision=decision,
                     risk=risk,

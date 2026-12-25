@@ -28,6 +28,7 @@ class DecisionToolGUI:
         self.root.geometry("920x780")
 
         self.last_report_path = REPORT_PATH
+        self.allow_online = tk.BooleanVar(value=False)
 
         init_db(DB_PATH)
 
@@ -117,6 +118,12 @@ class DecisionToolGUI:
             command=self.export_report,
             width=12,
         ).pack(side="left", padx=(0, 8))
+
+        tk.Checkbutton(
+            main_frame,
+            text="Use OpenAI for the explanation (sends decision inputs)",
+            variable=self.allow_online,
+        ).pack(anchor="w", pady=(0, 6))
 
         result_label = tk.Label(
             main_frame,
@@ -328,6 +335,7 @@ class DecisionToolGUI:
                 recommendation=policy.recommendation,
                 confidence=policy.confidence,
                 policy_notes=policy.policy_notes,
+                offline=not self.allow_online.get(),
             )
 
             consistency = check_recommendation_consistency(risk, analysis)

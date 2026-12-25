@@ -43,6 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--interactive", action="store_true", help="Run interactive decision form.")
     parser.add_argument("--db", default="decisions.db", help="SQLite database path.")
     parser.add_argument("--report", default="report.txt", help="Report output path.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", dest="offline", help="Use a local explanation (default).")
+    mode.add_argument("--online", action="store_false", dest="offline", help="Send decision inputs to OpenAI.")
+    parser.set_defaults(offline=True)
     parser.add_argument(
         "--print-example",
         action="store_true",
@@ -51,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run(decision: DecisionInput, db_path: str, report_path: str) -> str:
+def run(decision: DecisionInput, db_path: str, report_path: str, *, offline: bool = True) -> str:
     print("[INFO] Initializing system...")
     init_db(db_path)
 
@@ -61,13 +65,14 @@ def run(decision: DecisionInput, db_path: str, report_path: str) -> str:
     print("[INFO] Applying recommendation policy...")
     policy = decide_recommendation(decision, risk)
 
-    print("[INFO] Running LLM analysis...")
+    print("[INFO] Preparing a decision explanation...")
     analysis = run_llm_analysis(
         decision=decision,
         risk=risk,
         recommendation=policy.recommendation,
         confidence=policy.confidence,
         policy_notes=policy.policy_notes,
+        offline=offline,
     )
 
     print("[INFO] Checking consistency...")
@@ -122,6 +127,7 @@ def main() -> None:
             decision=decision,
             db_path=args.db,
             report_path=args.report,
+            offline=args.offline,
         )
         print("\n===== FINAL REPORT =====\n")
         print(report)
